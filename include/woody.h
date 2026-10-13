@@ -1,0 +1,16 @@
+# pragma once
+
+# include "libft.h"
+
+// * included by libft.h
+// # include <stdlib.h>
+// # include <stdio.h>
+// # include <ctype.h>
+// # include <unistd.h>
+// # include <stdarg.h>
+// # include <fcntl.h>
+// # include <stdbool.h>
+
+# include <sys/mman.h>
+# include <sys/syscall.h>
+# include <errno.h>
