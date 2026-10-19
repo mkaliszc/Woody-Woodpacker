@@ -39,7 +39,7 @@ LIB_DIR	= OctoLIB/
 # ============================================================================ #
 
 SRCS := $(shell find $(SRC_DIR) -name "*.c")
-OBJS := $(patsubst src/%.c, $(OBJ_DIR)/%.o, $(SRCS))
+OBJS := $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
 
 LIB = $(LIB_DIR)libft.a
 
@@ -57,33 +57,33 @@ $(OBJ_DIR)/%.o: src/%.c
 # === LIB ===
 $(LIB):
 	@if [ -d ./$(LIB_DIR) ]; then \
-		echo "$(INFO)$(PURPLE) Updating OctoLIB$(RESET)"; \
+		printf "$(INFO)$(PURPLE) Updating OctoLIB$(RESET)\n"; \
 		cd $(LIB_DIR) && git fetch -q origin && git reset -q --hard origin/main; \
-		echo "$(GREEN)SUCCESS"; \
+		printf "$(GREEN)SUCCESS\n"; \
 	else \
-		echo "$(INFO)$(PURPLE) Clonning lib...$(RESET)"; \
+		printf "$(INFO)$(PURPLE) Cloning lib...$(RESET)\n"; \
 		git clone https://github.com/mkaliszc/OctoLIB.git; \
 	fi
-	@echo "$(INFO)$(PURPLE) Making Lib$(RESET)"
+	@printf "$(INFO)$(PURPLE) Making Lib$(RESET)\n"
 	@$(MAKE) -sC $(LIB_DIR)
 
 # === BINARIES ===
 $(NAME): $(LIB) $(OBJS)
-	@echo "$(INFO) $(GREEN)Creating $(NAME)$(RESET)"
+	@printf "$(INFO) $(GREEN)Creating $(NAME)$(RESET)\n"
 	@$(CC) $(CFLAGS) -o $(NAME) $(OBJS) $(LIB)
-	@echo "$(SUCCESS)"
+	@printf "$(SUCCESS)\n"
 
 # === CLEAN ===
 clean:
-	@echo "$(CLEANING) $(GRAY)$(OBJ_DIR) in $(LIB_DIR) and local dir$(RESET)"
+	@printf "$(CLEANING) $(GRAY)$(OBJ_DIR) in $(LIB_DIR) and local dir$(RESET)\n"
 	@$(MAKE) clean -sC $(LIB_DIR)
 	rm -rf $(OBJ_DIR)
 
 fclean: clean
-	@echo "$(CLEANING) $(GRAY)$(NAME), and Lib in $(LIB_DIR)$(RESET)"
+	@printf "$(CLEANING) $(GRAY)$(NAME), and Lib in $(LIB_DIR)$(RESET)\n"
 	@$(MAKE) fclean -sC $(LIB_DIR)
 	rm -f $(NAME)
 
-re: fclean down all
+re: fclean all
 
-.PHONY: all clean fclean re up down run stop restart
+.PHONY: all clean fclean re
