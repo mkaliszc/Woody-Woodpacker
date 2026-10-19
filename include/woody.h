@@ -1,6 +1,6 @@
 # pragma once
 
-# include "libft.h"
+# include "../OctoLIB/include/libft.h"
 
 // * included by libft.h
 // # include <stdlib.h>
