@@ -14,3 +14,5 @@
 # include <sys/mman.h>
 # include <sys/syscall.h>
 # include <errno.h>
+# include <elf.h>
+
