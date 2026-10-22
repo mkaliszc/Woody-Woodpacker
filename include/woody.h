@@ -16,3 +16,4 @@
 # include <errno.h>
 # include <elf.h>
 
+Elf64_Ehdr*  parse_elf(char *file);

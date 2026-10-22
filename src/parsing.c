@@ -1,6 +1,4 @@
-#include "libft.h"
 # include "woody.h"
-#include <elf.h>
 
 Elf64_Ehdr*  load_elf(int fd, size_t size) {
     Elf64_Ehdr  *loaded_file = (Elf64_Ehdr *)mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
@@ -11,7 +9,8 @@ Elf64_Ehdr*  load_elf(int fd, size_t size) {
 
     if (ft_memcmp(loaded_file->e_ident, ELFMAG, SELFMAG) != 0) {
         printf_fd(2, "[ERROR] load_elf : Not an elf file.\n");
-        return(NULL); // TODO : unmap ?
+        munmap(loaded_file, size);
+        return(NULL);
     }
     return(loaded_file);
 }
