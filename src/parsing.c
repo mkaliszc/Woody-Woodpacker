@@ -38,11 +38,11 @@ t_elf_info  *parse_elf(char *file) {
         return(close(fd), free(returned_value), NULL);
     }
 
-    returned_value->size = file_size;
     returned_value->loaded_file = load_elf(fd, file_size);
     if (returned_value->loaded_file == NULL) {
         return(free(returned_value), NULL);
     }
+    returned_value->size = file_size;
     returned_value->binary_entry = returned_value->loaded_file->e_entry;
     return(returned_value);
 }
