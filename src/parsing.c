@@ -13,6 +13,11 @@ Elf64_Ehdr*  load_elf(int fd, off_t size) {
         munmap(loaded_file, size);
         return(NULL);
     }
+    if (loaded_file->e_ident[EI_CLASS] != ELFCLASS64) {
+        printf_fd(2, "[ERROR] load_elf : File architecture not suported. x86_64 only.\n");
+        munmap(loaded_file, size);
+        return(NULL);
+    }
     return(loaded_file);
 }
 
