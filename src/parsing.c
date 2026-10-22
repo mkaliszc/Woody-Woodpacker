@@ -1,9 +1,11 @@
 # include "woody.h"
 
-Elf64_Ehdr*  load_elf(int fd, size_t size) {
+Elf64_Ehdr*  load_elf(int fd, off_t size) {
     Elf64_Ehdr  *loaded_file = (Elf64_Ehdr *)mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
 
+    close(fd);
     if (loaded_file == MAP_FAILED) {
+        printf_fd(2, "[ERROR] load_elf : mmap failed.\n");
         return(NULL);
     }
 
@@ -15,20 +17,32 @@ Elf64_Ehdr*  load_elf(int fd, size_t size) {
     return(loaded_file);
 }
 
-Elf64_Ehdr*  parse_elf(char *file) {
-    int     fd = open(file, O_RDONLY);
-    size_t  file_size;
+t_elf_info  *parse_elf(char *file) {
+    off_t       file_size = 0;
+    t_elf_info  *returned_value = malloc(sizeof(t_elf_info));
 
+    if (returned_value == NULL) {
+        printf_fd(2, "[ERROR] parse_elf : malloc error.\n");
+        return(NULL);
+    }
+
+    int         fd = open(file, O_RDONLY);
     if (fd < 0) {
         printf_fd(2, "[ERROR] parse_elf : Couldn't open %s.\n", file);
-        exit(1);
+        return(free(returned_value), NULL);
     }
 
     file_size = lseek(fd, 0, SEEK_END);
-    if (file_size < sizeof(Elf64_Ehdr)) {
+    if (file_size < (off_t)sizeof(Elf64_Ehdr)) {
         printf_fd(2, "[ERROR] parse_elf : invalid file size.\n");
-        close(fd);
-        exit(1);
+        return(close(fd), free(returned_value), NULL);
     }
-    return(load_elf(fd, file_size));
+
+    returned_value->size = file_size;
+    returned_value->loaded_file = load_elf(fd, file_size);
+    if (returned_value->loaded_file == NULL) {
+        return(free(returned_value), NULL);
+    }
+    returned_value->binary_entry = returned_value->loaded_file->e_entry;
+    return(returned_value);
 }

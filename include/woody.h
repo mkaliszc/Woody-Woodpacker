@@ -16,4 +16,10 @@
 # include <errno.h>
 # include <elf.h>
 
-Elf64_Ehdr*  parse_elf(char *file);
+typedef struct s_elf_info {
+    off_t       size;
+    Elf64_Ehdr  *loaded_file;
+    Elf64_Addr  binary_entry;
+}   t_elf_info;
+
+t_elf_info  *parse_elf(char *file);
