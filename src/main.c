@@ -11,6 +11,7 @@ int	main(int argc, char **argv) {
     if (ctx == NULL) {
         return(1);
     }
-    
+
+    free_elf_info(ctx);
 	return(0);
 }

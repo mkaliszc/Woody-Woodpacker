@@ -23,3 +23,4 @@ typedef struct s_elf_info {
 }   t_elf_info;
 
 t_elf_info  *parse_elf(char *file);
+void        free_elf_info(t_elf_info *ctx);

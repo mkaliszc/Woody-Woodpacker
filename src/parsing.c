@@ -3,7 +3,6 @@
 Elf64_Ehdr*  load_elf(int fd, off_t size) {
     Elf64_Ehdr  *loaded_file = (Elf64_Ehdr *)mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
 
-    close(fd);
     if (loaded_file == MAP_FAILED) {
         printf_fd(2, "[ERROR] load_elf : mmap failed.\n");
         return(NULL);
@@ -40,9 +39,10 @@ t_elf_info  *parse_elf(char *file) {
 
     returned_value->loaded_file = load_elf(fd, file_size);
     if (returned_value->loaded_file == NULL) {
-        return(free(returned_value), NULL);
+        return(close(fd), free(returned_value), NULL);
     }
     returned_value->size = file_size;
     returned_value->binary_entry = returned_value->loaded_file->e_entry;
+    close(fd);
     return(returned_value);
 }
