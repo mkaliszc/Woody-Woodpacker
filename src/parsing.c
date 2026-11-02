@@ -18,6 +18,11 @@ Elf64_Ehdr*  load_elf(int fd, off_t size) {
         munmap(loaded_file, size);
         return(NULL);
     }
+    if (loaded_file->e_machine != EM_X86_64) {
+        printf_fd(2, "[ERROR] load_elf : machine not suported. AMD x86_64 only.\n");
+        munmap(loaded_file, size);
+        return(NULL);
+    }
     return(loaded_file);
 }
 
