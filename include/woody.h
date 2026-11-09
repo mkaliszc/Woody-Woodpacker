@@ -16,6 +16,8 @@
 # include <errno.h>
 # include <elf.h>
 
+# define KEY_SIZE 16
+
 typedef struct s_elf_info {
     off_t       size;
     Elf64_Ehdr  *loaded_file;
@@ -24,3 +26,5 @@ typedef struct s_elf_info {
 
 t_elf_info  *parse_elf(char *file);
 void        free_elf_info(t_elf_info *ctx);
+
+unsigned char   *randomize_key(void);
