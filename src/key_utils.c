@@ -25,8 +25,7 @@ bool    parse_key(const char *arg, uint32_t key[4]) {
     uint8_t bytes[KEY_SIZE];
 
     if (ft_strlen(arg) != KEY_SIZE * 2) {
-        printf_fd(2, "[ERROR] parse_key : key must be exactly %d hex chars.\n",
-            KEY_SIZE * 2);
+        printf_fd(2, "[ERROR] parse_key : key must be exactly %d hex chars.\n", KEY_SIZE * 2);
         return (false);
     }
     for (int i = 0; i < KEY_SIZE; i++) {

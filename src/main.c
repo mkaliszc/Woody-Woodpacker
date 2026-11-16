@@ -7,20 +7,24 @@ int	main(int argc, char **argv) {
         return(1);
     }
 
-    unsigned char *key = NULL;
     t_elf_info *ctx = parse_elf(argv[1]);
     if (ctx == NULL) {
         return(1);
     }
 
-    if (argc == 2) {
-        key = randomize_key();
-        if (key == NULL) {
+    uint32_t key[4];
+    if (argc == 3) {
+        if (!parse_key(argv[2], key)) {
+            free_elf_info(ctx);
+            return(1);
+        }
+    } else {
+        if (!randomize_key(key)) {
             free_elf_info(ctx);
             return(1);
         }
     }
-    free(key);
+    cypher_block(ctx, key);
     free_elf_info(ctx);
 	return(0);
 }

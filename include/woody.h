@@ -15,6 +15,7 @@
 # include <sys/syscall.h>
 # include <errno.h>
 # include <elf.h>
+# include <stdint.h>
 
 # define KEY_SIZE 16
 
@@ -27,4 +28,7 @@ typedef struct s_elf_info {
 t_elf_info  *parse_elf(char *file);
 void        free_elf_info(t_elf_info *ctx);
 
-unsigned char   *randomize_key(void);
+bool        parse_key(const char *arg, uint32_t key[4]);
+bool        randomize_key(uint32_t key[4]);
+
+void        cypher_block(t_elf_info *ctx, const uint32_t key[4]);
