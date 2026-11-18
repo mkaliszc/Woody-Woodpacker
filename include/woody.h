@@ -32,3 +32,5 @@ bool        parse_key(const char *arg, uint32_t key[4]);
 bool        randomize_key(uint32_t key[4]);
 
 void        cypher_block(t_elf_info *ctx, const uint32_t key[4]);
+void        gen_keymask(uint64_t pos, const uint32_t key[4], uint8_t keymask[8]);
+void        cipher_zone(uint8_t *ptr, const uint32_t key[4], uint64_t zone_size);
