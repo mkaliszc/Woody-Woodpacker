@@ -25,6 +25,14 @@ typedef struct s_elf_info {
     Elf64_Addr  binary_entry;
 }   t_elf_info;
 
+typedef struct s_inject_ctx
+{
+    int         target_idx;     // Index du segment PT_LOAD exécutable
+    uint64_t    inj_offset;     // Offset fichier où insérer le stub
+    uint64_t    new_entry;      // Nouvelle adresse virtuelle (e_entry)
+    size_t      stub_size;      // Taille du stub à injecter
+}   t_inject_ctx;
+
 t_elf_info  *parse_elf(char *file);
 void        free_elf_info(t_elf_info *ctx);
 
