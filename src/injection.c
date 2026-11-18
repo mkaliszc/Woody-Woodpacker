@@ -15,12 +15,12 @@ static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
     i = 0;
     while (i < elf->loaded_file->e_phnum)
     {
-        // TODO 1 : Vérifier si phdr[i] est de type PT_LOAD et possède le flag PF_X
-        if (phdr[i].p_type == PT_LOAD && phdr[i].p_flags & PF_X == 0) {
-            
+        if (phdr[i].p_type == (PT_LOAD && phdr[i].p_flags) & PF_X == 0) {
+            ctx->target_idx = i;
+            ctx->inj_offset = phdr[i].p_offset + phdr[i].p_filesz;
+            ctx->new_entry = phdr[i].p_vaddr + phdr[i].p_filesz;
+            return (0);
         }
-        // TODO 2 : Si trouvé, sauvegarder i, calculer inj_offset (p_offset + p_filesz)
-        //          et new_entry (p_vaddr + p_filesz), puis retourner 0
         i++;
     }
     return (-1);
@@ -35,13 +35,13 @@ static void patch_headers(uint8_t *out_buf, t_inject_ctx *ctx)
     ehdr = (Elf64_Ehdr *)out_buf;
     phdr = (Elf64_Phdr *)(out_buf + ehdr->e_phoff);
 
-    // TODO 3 : Mettre à jour ehdr->e_entry avec ctx->new_entry
-    // TODO 4 : Si ehdr->e_shoff >= ctx->inj_offset, ajouter ctx->stub_size à ehdr->e_shoff
-    //          (indispensable pour que readelf/objdump lisent encore les sections)
-
+    ehdr->e_entry = ctx->new_entry;
+    if (ehdr->e_shoff >= ctx->inj_offset)
+        ehdr->e_shoff = ehdr->e_shoff + ctx->stub_size;
     i = 0;
     while (i < ehdr->e_phnum)
     {
+        if (i == ctx->target_idx)
         // TODO 5 : Si i == ctx->target_idx -> augmenter p_filesz et p_memsz de ctx->stub_size
         // TODO 6 : Sinon, si phdr[i].p_offset >= ctx->inj_offset -> décaler p_offset de ctx->stub_size
         i++;
