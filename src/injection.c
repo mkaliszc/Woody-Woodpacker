@@ -1,10 +1,5 @@
 # include "woody.h"
 
-/*
-** Structure interne pour regrouper les calculs d'offsets
-** et éviter de passer 6 arguments aux sous-fonctions.
-*/
-
 
 static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
 {
@@ -15,7 +10,7 @@ static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
     i = 0;
     while (i < elf->loaded_file->e_phnum)
     {
-        if (phdr[i].p_type == (PT_LOAD && phdr[i].p_flags) & PF_X == 0) {
+        if (phdr[i].p_type == PT_LOAD && (phdr[i].p_flags & PF_X) != 0) {
             ctx->target_idx = i;
             ctx->inj_offset = phdr[i].p_offset + phdr[i].p_filesz;
             ctx->new_entry = phdr[i].p_vaddr + phdr[i].p_filesz;
@@ -41,9 +36,12 @@ static void patch_headers(uint8_t *out_buf, t_inject_ctx *ctx)
     i = 0;
     while (i < ehdr->e_phnum)
     {
-        if (i == ctx->target_idx)
-        // TODO 5 : Si i == ctx->target_idx -> augmenter p_filesz et p_memsz de ctx->stub_size
-        // TODO 6 : Sinon, si phdr[i].p_offset >= ctx->inj_offset -> décaler p_offset de ctx->stub_size
+        if (i == ctx->target_idx) {
+            phdr[i].p_filesz = phdr[i].p_filesz + ctx->stub_size;
+            phdr[i].p_memsz = phdr[i].p_memsz + ctx->stub_size;
+        } else if ( phdr[i].p_offset >= ctx->inj_offset) {
+            phdr[i].p_offset = phdr[i].p_offset + ctx->stub_size;
+        }
         i++;
     }
 }
@@ -62,8 +60,13 @@ int build_woody_buffer(t_elf_info *elf, uint8_t **out_buffer, size_t *out_size)
     if (*out_buffer == NULL)
         return (-1);
 
-    // TODO 7 : Réaliser les 3 ft_memcpy (Partie 1, dummy_stub, Partie 2)
-    // TODO 8 : Appeler patch_headers(*out_buffer, &ctx)
+
+    ft_memcpy(*out_buffer, elf->loaded_file, ctx.inj_offset);
+    ft_memcpy(*out_buffer + ctx.inj_offset, dummy_stub, ctx.stub_size);
+    ft_memcpy(*out_buffer + ctx.inj_offset + ctx.stub_size,
+        (uint8_t *)elf->loaded_file + ctx.inj_offset,
+        elf->size - ctx.inj_offset);
+    patch_headers(*out_buffer, &ctx);
 
     return (0);
 }
