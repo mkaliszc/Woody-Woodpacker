@@ -1,4 +1,5 @@
 # include "woody.h"
+# include "stub.h"
 
 
 static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
@@ -19,6 +20,49 @@ static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
         i++;
     }
     return (-1);
+}
+
+static int  find_text_section(t_elf_info *elf, t_inject_ctx *ctx)
+{
+    Elf64_Ehdr  *ehdr;
+    Elf64_Shdr  *shdr;
+    const char  *shstrtab;
+    uint16_t    i;
+
+    ehdr = elf->loaded_file;
+    if (ehdr->e_shoff == 0 || ehdr->e_shnum == 0) {
+        printf_fd(2, "[ERROR] find_text_section : pas de table des sections.\n");
+        return (-1);
+    }
+    shdr = (Elf64_Shdr *)((uint8_t *)ehdr + ehdr->e_shoff);
+    shstrtab = (const char *)ehdr + shdr[ehdr->e_shstrndx].sh_offset;
+    i = 0;
+    while (i < ehdr->e_shnum)
+    {
+        if (ft_strncmp(shstrtab + shdr[i].sh_name, ".text", 6) == 0) {
+            ctx->text_off = shdr[i].sh_offset;
+            ctx->text_vaddr = shdr[i].sh_addr;
+            ctx->text_size = shdr[i].sh_size;
+            return (0);
+        }
+        i++;
+    }
+    printf_fd(2, "[ERROR] find_text_section : section .text introuvable.\n");
+    return (-1);
+}
+
+static void patch_stub_map(uint8_t *stub, t_elf_info *elf, t_inject_ctx *ctx, const uint32_t key[4])
+{
+    uint8_t     *map;
+    uint64_t    values[4];
+
+    map = stub + ctx->stub_size - 48;
+    values[0] = ctx->new_entry;         // stub_vaddr  (vaddr-link de _start)
+    values[1] = ctx->text_vaddr;        // vaddr_zone  (.text)
+    values[2] = ctx->text_size;         // taille_zone (.text)
+    values[3] = elf->binary_entry;      // binary_entry (e_entry original)
+    ft_memcpy(map, values, sizeof(values));     // 32 octets (4 x uint64)
+    ft_memcpy(map + 32, key, KEY_SIZE);         // xtea_key (16 octets)
 }
 
 static void patch_headers(uint8_t *out_buf, t_inject_ctx *ctx)
@@ -46,27 +90,32 @@ static void patch_headers(uint8_t *out_buf, t_inject_ctx *ctx)
     }
 }
 
-int build_woody_buffer(t_elf_info *elf, uint8_t **out_buffer, size_t *out_size)
+int build_woody_buffer(t_elf_info *elf, const uint32_t key[4],
+            uint8_t **out_buffer, size_t *out_size)
 {
     t_inject_ctx    ctx;
-    uint8_t         dummy_stub[4] = {0x90, 0x90, 0x90, 0x90}; // Placeholder de test
 
-    ctx.stub_size = sizeof(dummy_stub);
+    ctx.stub_size = g_stub_size;
     if (find_exec_segment(elf, &ctx) < 0)
+        return (-1);
+    if (find_text_section(elf, &ctx) < 0)
         return (-1);
 
     *out_size = elf->size + ctx.stub_size;
     *out_buffer = malloc(*out_size);
-    if (*out_buffer == NULL)
+    if (*out_buffer == NULL) {
+        printf_fd(2, "[ERROR] build_woody_buffer : malloc failed.\n");
         return (-1);
-
+    }
 
     ft_memcpy(*out_buffer, elf->loaded_file, ctx.inj_offset);
-    ft_memcpy(*out_buffer + ctx.inj_offset, dummy_stub, ctx.stub_size);
-    ft_memcpy(*out_buffer + ctx.inj_offset + ctx.stub_size,
-        (uint8_t *)elf->loaded_file + ctx.inj_offset,
-        elf->size - ctx.inj_offset);
+    ft_memcpy(*out_buffer + ctx.inj_offset, g_stub, ctx.stub_size);
+    ft_memcpy(*out_buffer + ctx.inj_offset + ctx.stub_size, (uint8_t *)elf->loaded_file + ctx.inj_offset, elf->size - ctx.inj_offset);
+
+    cipher_zone(*out_buffer + ctx.text_off, key, ctx.text_size);
+
     patch_headers(*out_buffer, &ctx);
+    patch_stub_map(*out_buffer + ctx.inj_offset, elf, &ctx, key);
 
     return (0);
 }

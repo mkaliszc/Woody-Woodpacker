@@ -26,6 +26,9 @@ SUCCESS  = $(LGREEN)[SUCCESS]$(RESET)
 CC          = cc
 CFLAGS      = -Wall -Wextra -Werror -Iinclude -IOctoLIB/include
 
+ASM         = nasm
+ASMFLAGS    = -f bin
+
 # ============================================================================ #
 #                               DIRECTORIES                                    #
 # ============================================================================ #
@@ -43,6 +46,11 @@ OBJS := $(patsubst $(SRC_DIR)/%.c, $(OBJ_DIR)/%.o, $(SRCS))
 
 LIB = $(LIB_DIR)libft.a
 
+# === STUB (payload asm injecté dans la cible) ===
+STUB_SRC = $(SRC_DIR)/stub.s
+STUB_BIN = $(OBJ_DIR)/stub.bin
+STUB_HDR = include/stub.h
+
 # ============================================================================ #
 #                                  RULES                                       #
 # ============================================================================ #
@@ -50,9 +58,21 @@ LIB = $(LIB_DIR)libft.a
 # === all ===
 all: $(NAME)
 
-$(OBJ_DIR)/%.o: src/%.c
+$(OBJ_DIR)/%.o: src/%.c | $(STUB_HDR)
 	@mkdir -p $(dir $@)
 	@$(CC) $(CFLAGS) -c $< -o $@
+
+# === STUB : stub.s -> flat binary -> header embarquable ===
+$(STUB_BIN): $(STUB_SRC)
+	@mkdir -p $(dir $@)
+	@printf "$(INFO) $(GREEN)Assembling stub$(RESET)\n"
+	@$(ASM) $(ASMFLAGS) $< -o $@
+
+$(STUB_HDR): $(STUB_BIN)
+	@printf "$(INFO) $(GREEN)Generating $(STUB_HDR)$(RESET)\n"
+	@printf '#pragma once\n#include <stddef.h>\n\nstatic const unsigned char g_stub[] = {\n' > $@
+	@xxd -i < $< >> $@
+	@printf '};\nstatic const size_t g_stub_size = sizeof(g_stub);\n' >> $@
 
 # === LIB ===
 $(LIB):
@@ -68,7 +88,7 @@ $(LIB):
 	@$(MAKE) -sC $(LIB_DIR)
 
 # === BINARIES ===
-$(NAME): $(LIB) $(OBJS)
+$(NAME): $(LIB) $(STUB_HDR) $(OBJS)
 	@printf "$(INFO) $(GREEN)Creating $(NAME)$(RESET)\n"
 	@$(CC) $(CFLAGS) -o $(NAME) $(OBJS) $(LIB)
 	@printf "$(SUCCESS)\n"
@@ -78,6 +98,7 @@ clean:
 	@printf "$(CLEANING) $(GRAY)$(OBJ_DIR) in $(LIB_DIR) and local dir$(RESET)\n"
 	@$(MAKE) clean -sC $(LIB_DIR)
 	rm -rf $(OBJ_DIR)
+	rm -f $(STUB_HDR)
 
 fclean: clean
 	@printf "$(CLEANING) $(GRAY)$(NAME), and Lib in $(LIB_DIR)$(RESET)\n"

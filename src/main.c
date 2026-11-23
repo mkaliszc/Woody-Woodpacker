@@ -24,7 +24,6 @@ int	main(int argc, char **argv) {
             return(1);
         }
     }
-    cypher_block(ctx, key);
     free_elf_info(ctx);
 	return(0);
 }
