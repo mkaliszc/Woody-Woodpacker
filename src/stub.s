@@ -1,4 +1,5 @@
 BITS 64
+%define SYS_write    1
 %define SYS_mprotect 10
 %define PROT_RX   5          ; R-X
 %define PROT_RWX  7          ; R W X
@@ -6,6 +7,13 @@ BITS 64
 
 _start:
         sub     rsp, 16                 ; 16 o de scratch (buffer keystream)
+
+;  0) banniere : write(1, "....WOODY....\n", woody_len)
+        lea     rsi, [rel woody_msg]
+        mov     rdx, woody_len
+        mov     rdi, 1                  ; fd = stdout
+        mov     rax, SYS_write
+        syscall                         ; clobber rcx, r11 (rien d'utile encore)
         jmp     .base
 
 ;  1) base : recupere le slide de chargement dans r15 
@@ -129,6 +137,10 @@ xtea_block:
         dec     ecx
         jnz     .round
         ret
+
+; message affiche au lancement (pas de patch : lu en RIP-relatif)
+woody_msg:  db "....WOODY....", 10
+woody_len   equ $ - woody_msg
 
 ; ================================================================
 ;  CARTE DES TROUS - fin du stub, patchée par le packer
