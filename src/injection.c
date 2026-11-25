@@ -22,6 +22,37 @@ static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
     return (-1);
 }
 
+static int  check_exec_room(t_elf_info *elf, t_inject_ctx *ctx)
+{
+    Elf64_Phdr  *phdr;
+    uint64_t    target_vaddr;
+    uint64_t    seg_end;
+    uint64_t    next_vaddr;
+    bool        has_next;
+    uint16_t    i;
+
+    phdr = (Elf64_Phdr *)((uint8_t *)elf->loaded_file + elf->loaded_file->e_phoff);
+    target_vaddr = phdr[ctx->target_idx].p_vaddr;
+    seg_end = target_vaddr + phdr[ctx->target_idx].p_memsz + ctx->stub_size;
+    has_next = false;
+    next_vaddr = 0;
+    i = 0;
+    while (i < elf->loaded_file->e_phnum)
+    {
+        if (phdr[i].p_type == PT_LOAD && phdr[i].p_vaddr > target_vaddr
+            && (!has_next || phdr[i].p_vaddr < next_vaddr)) {
+            next_vaddr = phdr[i].p_vaddr;
+            has_next = true;
+        }
+        i++;
+    }
+    if (has_next && seg_end > next_vaddr) {
+        printf_fd(2, "[ERROR] check_exec_room : no room for stub, would overlap next segment.\n");
+        return (-1);
+    }
+    return (0);
+}
+
 static int  find_text_section(t_elf_info *elf, t_inject_ctx *ctx)
 {
     Elf64_Ehdr  *ehdr;
@@ -119,6 +150,8 @@ int build_woody_buffer(t_elf_info *elf, const uint32_t key[4],
 
     ctx.stub_size = g_stub_size;
     if (find_exec_segment(elf, &ctx) < 0)
+        return (-1);
+    if (check_exec_room(elf, &ctx) < 0)
         return (-1);
     if (find_text_section(elf, &ctx) < 0)
         return (-1);
