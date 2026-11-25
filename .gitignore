@@ -1,6 +1,7 @@
 *.pdf
 *.o
 woody_woodpacker
+woody
 OctoLIB
 .zed/
 obj
