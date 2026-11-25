@@ -46,3 +46,4 @@ void        gen_keymask(uint64_t pos, const uint32_t key[4], uint8_t keymask[8])
 void        cipher_zone(uint8_t *ptr, const uint32_t key[4], uint64_t zone_size);
 
 int         build_woody_buffer(t_elf_info *elf, const uint32_t key[4], uint8_t **out_buffer, size_t *out_size);
+
