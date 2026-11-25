@@ -1,5 +1,56 @@
 # include "woody.h"
 
+static bool in_file(uint64_t off, uint64_t len, off_t size) {
+    if (off > (uint64_t)size)
+        return (false);
+    if (len > (uint64_t)size - off)
+        return (false);
+    return (true);
+}
+
+static bool validate_elf(Elf64_Ehdr *ehdr, off_t size) {
+    Elf64_Shdr  *shdr;
+    Elf64_Shdr  *strsh;
+    uint16_t    i;
+
+    if (ehdr->e_phnum != 0
+        && !in_file(ehdr->e_phoff, (uint64_t)ehdr->e_phnum * sizeof(Elf64_Phdr), size)) {
+        printf_fd(2, "[ERROR] validate_elf : program header table out of file bounds.\n");
+        return (false);
+    }
+    if (ehdr->e_shnum == 0)
+        return (true);
+    if (!in_file(ehdr->e_shoff, (uint64_t)ehdr->e_shnum * sizeof(Elf64_Shdr), size)) {
+        printf_fd(2, "[ERROR] validate_elf : section header table out of file bounds.\n");
+        return (false);
+    }
+    if (ehdr->e_shstrndx >= ehdr->e_shnum) {
+        printf_fd(2, "[ERROR] validate_elf : invalid e_shstrndx.\n");
+        return (false);
+    }
+    shdr = (Elf64_Shdr *)((uint8_t *)ehdr + ehdr->e_shoff);
+    strsh = &shdr[ehdr->e_shstrndx];
+    if (!in_file(strsh->sh_offset, strsh->sh_size, size)) {
+        printf_fd(2, "[ERROR] validate_elf : shstrtab out of file bounds.\n");
+        return (false);
+    }
+    i = 0;
+    while (i < ehdr->e_shnum)
+    {
+        if (shdr[i].sh_name >= strsh->sh_size) {
+            printf_fd(2, "[ERROR] validate_elf : sh_name out of shstrtab bounds.\n");
+            return (false);
+        }
+        if (shdr[i].sh_type != SHT_NOBITS
+            && !in_file(shdr[i].sh_offset, shdr[i].sh_size, size)) {
+            printf_fd(2, "[ERROR] validate_elf : section content out of file bounds.\n");
+            return (false);
+        }
+        i++;
+    }
+    return (true);
+}
+
 Elf64_Ehdr*  load_elf(int fd, off_t size) {
     Elf64_Ehdr  *loaded_file = (Elf64_Ehdr *)mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
 
@@ -20,6 +71,10 @@ Elf64_Ehdr*  load_elf(int fd, off_t size) {
     }
     if (loaded_file->e_machine != EM_X86_64) {
         printf_fd(2, "[ERROR] load_elf : machine not suported. AMD x86_64 only.\n");
+        munmap(loaded_file, size);
+        return(NULL);
+    }
+    if (!validate_elf(loaded_file, size)) {
         munmap(loaded_file, size);
         return(NULL);
     }

@@ -69,6 +69,7 @@ static void patch_headers(uint8_t *out_buf, t_inject_ctx *ctx, uint64_t gap)
 {
     Elf64_Ehdr  *ehdr;
     Elf64_Phdr  *phdr;
+    Elf64_Shdr  *shdr;
     uint16_t    i;
 
     ehdr = (Elf64_Ehdr *)out_buf;
@@ -90,6 +91,23 @@ static void patch_headers(uint8_t *out_buf, t_inject_ctx *ctx, uint64_t gap)
             phdr[i].p_offset = phdr[i].p_offset + gap;
         }
         i++;
+    }
+    // Relocalise la table des sections : le contenu de chaque section placee
+    // apres le point d'injection a glisse de `gap` dans le buffer, donc son
+    // sh_offset doit suivre. Sinon la table pointe sur des offsets pre-gap
+    // (table stale) -> readelf perd le mapping section<->segment et re-packer
+    // un woody echoue (.text introuvable). e_shoff a deja ete decale ci-dessus,
+    // donc out_buf + e_shoff designe bien l'emplacement reel de la table.
+    if (ehdr->e_shnum != 0)
+    {
+        shdr = (Elf64_Shdr *)(out_buf + ehdr->e_shoff);
+        i = 0;
+        while (i < ehdr->e_shnum)
+        {
+            if (shdr[i].sh_offset >= ctx->inj_offset)
+                shdr[i].sh_offset = shdr[i].sh_offset + gap;
+            i++;
+        }
     }
 }
 
