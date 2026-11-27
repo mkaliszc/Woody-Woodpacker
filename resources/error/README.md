@@ -22,8 +22,8 @@ corruption, so each isolates exactly one rejection path.
 | `shstrtab_out_of_bounds`  | section-name string table past end of file | `validate_elf : shstrtab out of file bounds.` |
 | `sh_name_out_of_bounds`   | a section `sh_name` past the string table | `validate_elf : sh_name out of shstrtab bounds.` |
 | `section_out_of_bounds`   | a section's content past end of file | `validate_elf : section content out of file bounds.` |
-| `no_section_headers`      | section header table stripped | `find_text_section : pas de table des sections.` |
-| `no_text_section`         | `.text` renamed, so none is found | `find_text_section : section .text introuvable.` |
+| `no_section_headers`      | section header table stripped | `find_text_section : no section header table.` |
+| `no_text_section`         | `.text` renamed, so none is found | `find_text_section : .text section not found.` |
 | `no_executable_segment`   | no `PT_LOAD` carries the `PF_X` flag | `find_exec_segment : no executable PT_LOAD segment found.` |
 | `segment_overlap`         | exec segment grown so the stub wouldn't fit before the next one | `check_exec_room : no room for stub, would overlap next segment.` |
 

@@ -63,7 +63,7 @@ static int  find_text_section(t_elf_info *elf, t_inject_ctx *ctx)
 
     ehdr = elf->loaded_file;
     if (ehdr->e_shoff == 0 || ehdr->e_shnum == 0) {
-        printf_fd(2, "[ERROR] find_text_section : pas de table des sections.\n");
+        printf_fd(2, "[ERROR] find_text_section : no section header table.\n");
         return (-1);
     }
     shdr = (Elf64_Shdr *)((uint8_t *)ehdr + ehdr->e_shoff);
@@ -79,7 +79,7 @@ static int  find_text_section(t_elf_info *elf, t_inject_ctx *ctx)
         }
         i++;
     }
-    printf_fd(2, "[ERROR] find_text_section : section .text introuvable.\n");
+    printf_fd(2, "[ERROR] find_text_section : .text section not found.\n");
     return (-1);
 }
 
