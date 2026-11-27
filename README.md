@@ -62,13 +62,26 @@ The stub's last 48 bytes are a patch map filled in at injection time:
   executable segment has no virtual-address headroom before the next segment is
   refused rather than corrupted (e.g. some system binaries like `/bin/ls`).
 
-## Layout
+## Tree
 
 ```
-src/        packer sources + stub.s
-include/    woody.h, generated stub.h
-OctoLIB/    libft (fetched by the Makefile)
-resources/  sample targets
-tests/      cipher unit test (built by hand)
-docs/       design notes and session log (French)
+.
+├── Makefile
+├── README.md
+├── src/
+│   ├── main.c             CLI, output writing
+│   ├── parsing.c          ELF parsing + bounds validation
+│   ├── injection.c        segment/section location, stub injection, header patching
+│   ├── cipher.c           CTR + XTEA keystream
+│   ├── key_utils.c        key parse / random / print
+│   ├── cleaner.c          resource cleanup
+│   └── stub.s             injected self-decrypting payload (x86-64 asm)
+├── include/
+│   ├── woody.h
+│   └── stub.h             generated from stub.s by the Makefile
+├── resources/
+│   ├── sample.c
+│   ├── sample, sample64   example targets
+│   └── error/             malformed ELFs for the error-handling demo (+ README)
+└── OctoLIB/               libft, fetched and built by the Makefile
 ```
