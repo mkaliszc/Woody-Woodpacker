@@ -1,14 +1,14 @@
 # include "woody.h"
 
-static void print_key(const uint8_t *key) {
-    const char *hex = "0123456789abcdef";
+void print_key(const uint32_t key[4]) {
+    const uint8_t *bytes = (const uint8_t *)key;
 
-    ft_putstr_m("key_value: ");
+    printf_fd(1, "key_value: ");
     for (int i = 0; i < KEY_SIZE; i++) {
-        ft_putchar_m(hex[key[i] >> 4]);
-        ft_putchar_m(hex[key[i] & 0x0f]);
+        fd_puthexa(1, bytes[i] >> 4, 0);
+        fd_puthexa(1, bytes[i] & 0x0F, 0);
     }
-    ft_putchar_m('\n');
+    fd_putchar_m(1, '\n');
 }
 
 static int hex_nibble(char c) {
@@ -47,6 +47,5 @@ bool    randomize_key(uint32_t key[4]) {
         printf_fd(2, "[ERROR] randomize_key : getrandom failed.\n");
         return (false);
     }
-    print_key((const uint8_t *)key);
     return (true);
 }

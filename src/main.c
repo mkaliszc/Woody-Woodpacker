@@ -56,6 +56,8 @@ int	main(int argc, char **argv)
 		free_elf_info(ctx);
 		return (1);
 	}
+	if (argc == 2)
+		print_key(key);
 	free(out_buffer);
 	free_elf_info(ctx);
 	return (0);

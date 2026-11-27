@@ -9,6 +9,7 @@ static bool in_file(uint64_t off, uint64_t len, off_t size) {
 }
 
 static bool validate_elf(Elf64_Ehdr *ehdr, off_t size) {
+    Elf64_Phdr  *phdr;
     Elf64_Shdr  *shdr;
     Elf64_Shdr  *strsh;
     uint16_t    i;
@@ -17,6 +18,15 @@ static bool validate_elf(Elf64_Ehdr *ehdr, off_t size) {
         && !in_file(ehdr->e_phoff, (uint64_t)ehdr->e_phnum * sizeof(Elf64_Phdr), size)) {
         printf_fd(2, "[ERROR] validate_elf : program header table out of file bounds.\n");
         return (false);
+    }
+    phdr = (Elf64_Phdr *)((uint8_t *)ehdr + ehdr->e_phoff);
+    i = 0;
+    while (i < ehdr->e_phnum) {
+        if (!in_file(phdr[i].p_offset, phdr[i].p_filesz, size)) {
+            printf_fd(2, "[ERROR] validate_elf : segment out of file bounds.\n");
+            return (false);
+        }
+        i++;
     }
     if (ehdr->e_shnum == 0)
         return (true);
@@ -71,6 +81,11 @@ Elf64_Ehdr*  load_elf(int fd, off_t size) {
     }
     if (loaded_file->e_machine != EM_X86_64) {
         printf_fd(2, "[ERROR] load_elf : machine not suported. AMD x86_64 only.\n");
+        munmap(loaded_file, size);
+        return(NULL);
+    }
+    if (loaded_file->e_type != ET_EXEC && loaded_file->e_type != ET_DYN) {
+        printf_fd(2, "[ERROR] load_elf : ELF type not supported. Executable files only (ET_EXEC/ET_DYN).\n");
         munmap(loaded_file, size);
         return(NULL);
     }

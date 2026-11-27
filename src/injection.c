@@ -19,6 +19,7 @@ static int  find_exec_segment(t_elf_info *elf, t_inject_ctx *ctx)
         }
         i++;
     }
+    printf_fd(2, "[ERROR] find_exec_segment : no executable PT_LOAD segment found.\n");
     return (-1);
 }
 

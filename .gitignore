@@ -5,3 +5,4 @@ woody
 OctoLIB
 .zed/
 obj
+include/stub.h
